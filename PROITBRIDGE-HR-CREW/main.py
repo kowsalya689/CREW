@@ -15,6 +15,7 @@ Pages:
 import re
 from datetime import date
 
+from dotenv import load_dotenv
 import markdown
 from fastapi import BackgroundTasks, FastAPI, Form, Request
 from fastapi.responses import RedirectResponse
@@ -23,7 +24,13 @@ from fastapi.templating import Jinja2Templates
 
 import database
 from crew.hr_crew import ask_hr, run_resignation_crew
+from dotenv import load_dotenv
+load_dotenv()
 
+from pathlib import Path
+from uuid import uuid4
+from fastapi import UploadFile, File, HTTPException
+from s3_storage import upload_file_to_s3
 
 
 app = FastAPI(title="ProITBridge HR Crew")
@@ -197,3 +204,38 @@ def request_page(request: Request, request_id: int):
     if database.get_request(request_id) is None:
         return RedirectResponse("/")
     return templates.TemplateResponse(request, "request.html", {"req": database.get_request(request_id)})
+
+@app.post("/upload-document")
+def upload_document(file: UploadFile = File(...)):
+    try:
+        if not file.filename:
+            raise HTTPException(
+                status_code=400,
+                detail="No filename provided"
+            )
+
+        extension = Path(file.filename).suffix
+        object_key = f"hr-documents/{uuid4()}{extension}"
+
+        upload_file_to_s3(
+            file.file,
+            object_key
+        )
+
+        return {
+            "message": "File uploaded successfully",
+            "filename": file.filename,
+            "object_key": object_key
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="File upload failed"
+        )
+
+    finally:
+        file.file.close()

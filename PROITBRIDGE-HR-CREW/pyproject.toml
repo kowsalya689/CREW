@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "ProITBridge AI HR Management System — CrewAI multi-agent crew + FastAPI"
 requires-python = ">=3.12,<3.14"  # CrewAI supports Python 3.10 – 3.13
 dependencies = [
+    "boto3>=1.45.8",
     "crewai==1.15.28",
     "fastapi>=0.143.3",
     "jinja2>=3.1.6",
